@@ -1,1 +1,98 @@
 #!/bin/bash
+
+# ============================================
+# AUTO SCRIPT - Compactar e Enviar (Linux Safe)
+# ============================================
+
+# --- CORES ---
+VERDE="\e[32m"
+VERMELHO="\e[31m"
+AMARELO="\e[33m"
+AZUL="\e[34m"
+RESET="\e[0m"
+
+# --- FUNÇÃO DE LOADING ---
+loading() {
+  echo -ne "${AMARELO}$1${RESET}"
+  for i in {1..3}; do
+    echo -ne "."
+    sleep 0.4
+  done
+  echo ""
+}
+
+# --- CABEÇALHO ---
+clear
+echo -e "${AZUL}"
+echo "====================================="
+echo "         MOVER ARQUIVO AO FTP"
+echo "====================================="
+echo -e "${RESET}"
+sleep 1
+
+# --- ESCOLHER ARQUIVO ---
+escolher_arquivo() {
+  echo -e "${AZUL}Arquivos disponíveis:${RESET}"
+  select ARQ in *; do
+    if [ -n "$ARQ" ]; then
+      echo -e "${VERDE}Arquivo selecionado: ${ARQ}${RESET}"
+      break
+    else
+      echo -e "${VERMELHO}Opção inválida, tente novamente.${RESET}"
+    fi
+  done
+}
+
+# --- COMPACTAR ---
+compactar() {
+  ARQUIVO_COMP="${ARQ}.tar.gz"
+  loading "Compactando $ARQ"
+  tar -czf "$ARQUIVO_COMP" "$ARQ"
+  echo -e "${VERDE}Compactado em: ${ARQUIVO_COMP}${RESET}"
+}
+
+# --- BAIXAR APP ---
+baixar_app() {
+  loading "Baixando aplicativo"
+  wget -q "https://exemplo.com/app.deb" -O app.deb
+  echo -e "${VERDE}Aplicativo baixado: app.deb${RESET}"
+}
+
+# --- ENVIAR VIA FTP ---
+enviar_ftp() {
+  echo -e "${AMARELO}Informe as credenciais FTP${RESET}"
+  read -p "Host: " FTP_HOST
+  read -p "Usuário: " FTP_USER
+  read -s -p "Senha: " FTP_PASS
+  echo ""
+  loading "Enviando arquivo via FTP"
+  ftp -inv $FTP_HOST <<EOF
+user $FTP_USER $FTP_PASS
+put "$ARQUIVO_COMP"
+bye
+EOF
+  echo -e "${VERDE}Upload concluído com sucesso!${RESET}"
+}
+
+# --- MENU PRINCIPAL ---
+while true; do
+  echo ""
+  echo -e "${AZUL}========== MENU ==========${RESET}"
+  echo "1) Escolher arquivo"
+  echo "2) Compactar arquivo"
+  echo "3) Baixar aplicativo"
+  echo "4) Enviar via FTP"
+  echo "5) Sair"
+  echo -e "${AZUL}==========================${RESET}"
+  read -p "Escolha uma opção: " OPCAO
+  echo ""
+
+  case $OPCAO in
+    1) escolher_arquivo ;;
+    2) compactar ;;
+    3) baixar_app ;;
+    4) enviar_ftp ;;
+    5) echo -e "${AMARELO}Saindo...${RESET}"; sleep 0.5; exit 0 ;;
+    *) echo -e "${VERMELHO}Opção inválida!${RESET}" ;;
+  esac
+done
